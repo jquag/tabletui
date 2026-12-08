@@ -40,13 +40,15 @@ func (m *Model) Init() tea.Cmd {
 
 func truncateString(s string, width int) string {
 	s = strings.ReplaceAll(strings.ReplaceAll(s, "\n", " "), "\r", "")
-	if len(s) <= width {
-		return s + strings.Repeat(" ", width-len(s))
+	if w := lipgloss.Width(s); w <= width {
+		return s + strings.Repeat(" ", width-w)
 	}
 	if width <= 1 {
-		return s[:width]
+		left, _ := splitByDsiplayWidth(s, width)
+		return left + strings.Repeat(" ", width-lipgloss.Width(left))
 	}
-	return s[:width-1] + "…"
+	left, _ := splitByDsiplayWidth(s, width-1)
+	return left + "…" + strings.Repeat(" ", width-1-lipgloss.Width(left))
 }
 
 func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
@@ -363,16 +365,14 @@ func (m *Model) CalculateColumnWidths(containerWidth int) []int {
 
 	actualWidths := make([]int, numCols)
 	for i, header := range m.Header {
-		actualWidths[i] = len(header)
+		actualWidths[i] = lipgloss.Width(header)
 	}
 
 	for _, row := range m.Data {
 		for i, cell := range row {
 			if i < numCols {
 				cellStr := strings.ReplaceAll(strings.ReplaceAll(fmt.Sprintf("%v", cell), "\n", " "), "\r", "")
-				if len(cellStr) > actualWidths[i] {
-					actualWidths[i] = len(cellStr)
-				}
+				actualWidths[i] = max(actualWidths[i], lipgloss.Width(cellStr))
 			}
 		}
 	}

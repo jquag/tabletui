@@ -155,7 +155,14 @@ func readRecords(r io.Reader, delimiter rune) ([][]string, error) {
 	cr.Comma = delimiter
 	cr.FieldsPerRecord = -1
 	cr.LazyQuotes = true
-	return cr.ReadAll()
+	records, err := cr.ReadAll()
+	if err != nil {
+		return nil, err
+	}
+	if len(records) > 0 && len(records[0]) > 0 {
+		records[0][0] = strings.TrimPrefix(records[0][0], "\uFEFF")
+	}
+	return records, nil
 }
 
 // splitTable separates the header from the data rows and pads every row to
